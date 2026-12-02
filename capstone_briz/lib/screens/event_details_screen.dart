@@ -35,17 +35,21 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
   bool get isDark =>
       Theme.of(context).brightness == Brightness.dark;
 
-  Color get pageBackground => Theme.of(context).scaffoldBackgroundColor;
+  Color get pageBackground =>
+      Theme.of(context).scaffoldBackgroundColor;
 
-  Color get cardBackground => Theme.of(context).cardTheme.color ??
+  Color get cardBackground =>
+      Theme.of(context).cardTheme.color ??
       Theme.of(context).colorScheme.surface;
 
-  Color get primaryText => Theme.of(context).colorScheme.onSurface;
+  Color get primaryText =>
+      Theme.of(context).colorScheme.onSurface;
 
   Color get secondaryText =>
       Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7);
 
-  Color get cardBorder => Theme.of(context).dividerColor.withValues(
+  Color get cardBorder =>
+      Theme.of(context).dividerColor.withValues(
         alpha: isDark ? 0.6 : 0.35,
       );
 
@@ -123,6 +127,41 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
     return '$hour:$minute $period';
   }
 
+  // =========================================================
+  // REAL-TIME ATTENDEE COUNT
+  // =========================================================
+
+  Widget _attendeeCountCard() {
+    return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+      stream: FirebaseFirestore.instance
+          .collection('events')
+          .doc(_event.id)
+          .snapshots(),
+      builder: (context, snapshot) {
+        int attendeeCount = _event.attendeeCount;
+
+        if (snapshot.hasData && snapshot.data!.exists) {
+          final data = snapshot.data!.data();
+          final count = data?['attendeeCount'];
+
+          if (count is num) {
+            attendeeCount = count.toInt();
+          }
+        }
+
+        return _informationCard(
+          Icons.people_alt_rounded,
+          'ATTENDEES',
+          '$attendeeCount students',
+        );
+      },
+    );
+  }
+
+  // =========================================================
+  // EDIT EVENT
+  // =========================================================
+
   Future<void> _editEvent() async {
     final result = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
@@ -150,7 +189,9 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
           dateTime: (data['dateTime'] as Timestamp).toDate(),
           venue: data['venue'] ?? '',
           category: data['category'] ?? '',
-          attendeeCount: data['attendeeCount'] ?? 0,
+          attendeeCount: data['attendeeCount'] is num
+              ? (data['attendeeCount'] as num).toInt()
+              : 0,
         );
       });
 
@@ -171,6 +212,10 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
       );
     }
   }
+
+  // =========================================================
+  // DELETE EVENT
+  // =========================================================
 
   Future<void> _deleteEvent() async {
     if (_isDeleting) return;
@@ -233,6 +278,10 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
     }
   }
 
+  // =========================================================
+  // RSVP
+  // =========================================================
+
   Future<void> _toggleRsvp() async {
     if (_isUpdatingRsvp) return;
 
@@ -270,6 +319,10 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
       }
     }
   }
+
+  // =========================================================
+  // INFORMATION CARD
+  // =========================================================
 
   Widget _informationCard(
     IconData icon,
@@ -345,6 +398,10 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
       ),
     );
   }
+
+  // =========================================================
+  // BUILD
+  // =========================================================
 
   @override
   Widget build(BuildContext context) {
@@ -491,11 +548,7 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
                                 'VENUE',
                                 _event.venue,
                               ),
-                              _informationCard(
-                                Icons.people_alt_rounded,
-                                'ATTENDEES',
-                                '${_event.attendeeCount} students',
-                              ),
+                              _attendeeCountCard(),
                               _informationCard(
                                 Icons.category_rounded,
                                 'CATEGORY',
