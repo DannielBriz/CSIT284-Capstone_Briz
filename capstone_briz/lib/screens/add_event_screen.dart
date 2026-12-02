@@ -19,11 +19,25 @@ class _AddEventScreenState extends State<AddEventScreen> {
   final _descriptionController = TextEditingController();
   final _venueController = TextEditingController();
 
+  static const Color purple = Color(0xFF5B4BDB);
+
   String _selectedCategory = 'Technology';
   DateTime? _selectedDate;
   TimeOfDay? _selectedTime;
 
   bool _isSaving = false;
+
+  bool get isDark =>
+      Theme.of(context).brightness == Brightness.dark;
+
+  Color get cardColor =>
+      isDark ? const Color(0xFF1E1B2E) : Colors.white;
+
+  Color get borderColor =>
+      isDark ? const Color(0xFF373249) : const Color(0xFFEAE8F1);
+
+  Color get primaryText =>
+      isDark ? Colors.white : const Color(0xFF211B48);
 
   final List<String> _categories = [
     'Technology',
@@ -132,6 +146,96 @@ class _AddEventScreenState extends State<AddEventScreen> {
     }
   }
 
+  Widget _buildSectionTitle(String title, String subtitle) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: TextStyle(
+            fontSize: 21,
+            fontWeight: FontWeight.bold,
+            color: primaryText,
+          ),
+        ),
+        const SizedBox(height: 5),
+        Text(
+          subtitle,
+          style: TextStyle(
+            fontSize: 13,
+            color: isDark ? Colors.white60 : Colors.grey.shade600,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDateTimeButton({
+    required String title,
+    required String value,
+    required IconData icon,
+    required VoidCallback onPressed,
+  }) {
+    return InkWell(
+      onTap: onPressed,
+      borderRadius: BorderRadius.circular(14),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(15),
+        decoration: BoxDecoration(
+          color: cardColor,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: borderColor),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(
+                color: purple.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(
+                icon,
+                color: isDark ? const Color(0xFFB9AEFF) : purple,
+              ),
+            ),
+            const SizedBox(width: 13),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: isDark
+                          ? Colors.white60
+                          : Colors.grey.shade600,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    value,
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      color: primaryText,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Icon(
+              Icons.chevron_right_rounded,
+              color: isDark ? Colors.white60 : Colors.grey,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   void dispose() {
     _titleController.dispose();
@@ -142,173 +246,198 @@ class _AddEventScreenState extends State<AddEventScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final inputDecoration = InputDecoration(
+      filled: true,
+      fillColor: cardColor,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: borderColor),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: borderColor),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(
+          color: purple,
+          width: 1.7,
+        ),
+      ),
+    );
+
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Add New Event'),
+        title: const Text(
+          'Add New Event',
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Event Information',
-                style: TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 20),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 750),
+            child: Form(
+              key: _formKey,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _buildSectionTitle(
+                    'Event Information',
+                    'Fill in the details of your campus event.',
+                  ),
 
-              // Event Title
-              TextFormField(
-                controller: _titleController,
-                decoration: const InputDecoration(
-                  labelText: 'Event Title',
-                  hintText: 'Enter event title',
-                  border: OutlineInputBorder(),
-                  prefixIcon: Icon(Icons.event),
-                ),
-                validator: (value) {
-                  if (value == null || value.trim().isEmpty) {
-                    return 'Please enter an event title.';
-                  }
-                  return null;
-                },
-              ),
+                  const SizedBox(height: 24),
 
-              const SizedBox(height: 16),
+                  // EVENT TITLE
+                  TextFormField(
+                    controller: _titleController,
+                    decoration: inputDecoration.copyWith(
+                      labelText: 'Event Title',
+                      hintText: 'Enter event title',
+                      prefixIcon: const Icon(Icons.event),
+                    ),
+                    validator: (value) {
+                      if (value == null || value.trim().isEmpty) {
+                        return 'Please enter an event title.';
+                      }
+                      return null;
+                    },
+                  ),
 
-              // Description
-              TextFormField(
-                controller: _descriptionController,
-                maxLines: 4,
-                decoration: const InputDecoration(
-                  labelText: 'Description',
-                  hintText: 'Describe your event',
-                  border: OutlineInputBorder(),
-                  prefixIcon: Icon(Icons.description),
-                  alignLabelWithHint: true,
-                ),
-                validator: (value) {
-                  if (value == null || value.trim().isEmpty) {
-                    return 'Please enter an event description.';
-                  }
-                  return null;
-                },
-              ),
+                  const SizedBox(height: 16),
 
-              const SizedBox(height: 16),
+                  // DESCRIPTION
+                  TextFormField(
+                    controller: _descriptionController,
+                    maxLines: 4,
+                    decoration: inputDecoration.copyWith(
+                      labelText: 'Description',
+                      hintText: 'Describe your event',
+                      prefixIcon: const Icon(Icons.description),
+                      alignLabelWithHint: true,
+                    ),
+                    validator: (value) {
+                      if (value == null || value.trim().isEmpty) {
+                        return 'Please enter an event description.';
+                      }
+                      return null;
+                    },
+                  ),
 
-              // Venue
-              TextFormField(
-                controller: _venueController,
-                decoration: const InputDecoration(
-                  labelText: 'Venue',
-                  hintText: 'Enter event location',
-                  border: OutlineInputBorder(),
-                  prefixIcon: Icon(Icons.location_on),
-                ),
-                validator: (value) {
-                  if (value == null || value.trim().isEmpty) {
-                    return 'Please enter the event venue.';
-                  }
-                  return null;
-                },
-              ),
+                  const SizedBox(height: 16),
 
-              const SizedBox(height: 16),
+                  // VENUE
+                  TextFormField(
+                    controller: _venueController,
+                    decoration: inputDecoration.copyWith(
+                      labelText: 'Venue',
+                      hintText: 'Enter event location',
+                      prefixIcon: const Icon(Icons.location_on),
+                    ),
+                    validator: (value) {
+                      if (value == null || value.trim().isEmpty) {
+                        return 'Please enter the event venue.';
+                      }
+                      return null;
+                    },
+                  ),
 
-              // Category
-              DropdownButtonFormField<String>(
-                value: _selectedCategory,
-                decoration: const InputDecoration(
-                  labelText: 'Category',
-                  border: OutlineInputBorder(),
-                  prefixIcon: Icon(Icons.category),
-                ),
-                items: _categories.map((category) {
-                  return DropdownMenuItem(
-                    value: category,
-                    child: Text(category),
-                  );
-                }).toList(),
-                onChanged: (value) {
-                  if (value != null) {
-                    setState(() {
-                      _selectedCategory = value;
-                    });
-                  }
-                },
-              ),
+                  const SizedBox(height: 16),
 
-              const SizedBox(height: 20),
+                  // CATEGORY
+                  DropdownButtonFormField<String>(
+                    initialValue: _selectedCategory,
+                    decoration: inputDecoration.copyWith(
+                      labelText: 'Category',
+                      prefixIcon: const Icon(Icons.category),
+                    ),
+                    dropdownColor: cardColor,
+                    items: _categories.map((category) {
+                      return DropdownMenuItem(
+                        value: category,
+                        child: Text(category),
+                      );
+                    }).toList(),
+                    onChanged: (value) {
+                      if (value != null) {
+                        setState(() {
+                          _selectedCategory = value;
+                        });
+                      }
+                    },
+                  ),
 
-              // Date picker
-              const Text(
-                'Event Date',
-                style: TextStyle(fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 8),
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton.icon(
-                  onPressed: _pickDate,
-                  icon: const Icon(Icons.calendar_month),
-                  label: Text(
-                    _selectedDate == null
+                  const SizedBox(height: 30),
+
+                  _buildSectionTitle(
+                    'Date and Time',
+                    'Choose when your event will take place.',
+                  ),
+
+                  const SizedBox(height: 18),
+
+                  // DATE
+                  _buildDateTimeButton(
+                    title: 'Event Date',
+                    value: _selectedDate == null
                         ? 'Select Date'
                         : '${_selectedDate!.month}/${_selectedDate!.day}/${_selectedDate!.year}',
+                    icon: Icons.calendar_month_rounded,
+                    onPressed: _pickDate,
                   ),
-                ),
-              ),
 
-              const SizedBox(height: 16),
+                  const SizedBox(height: 14),
 
-              // Time picker
-              const Text(
-                'Event Time',
-                style: TextStyle(fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 8),
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton.icon(
-                  onPressed: _pickTime,
-                  icon: const Icon(Icons.access_time),
-                  label: Text(
-                    _selectedTime == null
+                  // TIME
+                  _buildDateTimeButton(
+                    title: 'Event Time',
+                    value: _selectedTime == null
                         ? 'Select Time'
                         : _selectedTime!.format(context),
+                    icon: Icons.access_time_rounded,
+                    onPressed: _pickTime,
                   ),
-                ),
-              ),
 
-              const SizedBox(height: 30),
+                  const SizedBox(height: 30),
 
-              // Save button
-              SizedBox(
-                width: double.infinity,
-                height: 50,
-                child: ElevatedButton.icon(
-                  onPressed: _isSaving ? null : _saveEvent,
-                  icon: _isSaving
-                      ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                          ),
-                        )
-                      : const Icon(Icons.add),
-                  label: Text(
-                    _isSaving ? 'Saving Event...' : 'Save Event',
+                  // SAVE BUTTON
+                  SizedBox(
+                    width: double.infinity,
+                    height: 55,
+                    child: ElevatedButton.icon(
+                      onPressed: _isSaving ? null : _saveEvent,
+                      icon: _isSaving
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Icon(Icons.add_rounded),
+                      label: Text(
+                        _isSaving ? 'Saving Event...' : 'Save Event',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: purple,
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                    ),
                   ),
-                ),
+
+                  const SizedBox(height: 20),
+                ],
               ),
-            ],
+            ),
           ),
         ),
       ),

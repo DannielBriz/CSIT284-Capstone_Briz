@@ -1,3 +1,4 @@
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 class EventSeed {
@@ -8,7 +9,7 @@ class EventSeed {
     print('SEEDER: Starting Firestore seed...');
 
     try {
-      // Read existing documents so we don't create duplicates.
+      // Get existing events from Firestore
       final existingSnapshot = await eventsCollection.get();
 
       final existingTitles = existingSnapshot.docs
@@ -16,103 +17,127 @@ class EventSeed {
           .whereType<String>()
           .toSet();
 
-      print('SEEDER: Existing documents: ${existingSnapshot.docs.length}');
+      print(
+        'SEEDER: Existing documents: ${existingSnapshot.docs.length}',
+      );
 
       final now = DateTime.now();
 
+      // Our 10 sample events
       final events = [
         {
           'title': 'Flutter Development Workshop',
           'description':
-              'Learn Flutter mobile development fundamentals and build your first application.',
-          'dateTime': Timestamp.fromDate(now.add(const Duration(days: 2))),
+              'Learn Flutter mobile development fundamentals.',
           'venue': 'Computer Laboratory 1',
           'category': 'Technology',
           'attendeeCount': 24,
+          'dateTime': Timestamp.fromDate(
+            now.add(const Duration(days: 5)),
+          ),
+        },
+        {
+          'title': 'AI and Machine Learning Seminar',
+          'description':
+              'Explore artificial intelligence and machine learning applications.',
+          'venue': 'IT Auditorium',
+          'category': 'Technology',
+          'attendeeCount': 35,
+          'dateTime': Timestamp.fromDate(
+            now.add(const Duration(days: 7)),
+          ),
         },
         {
           'title': 'Campus Sports Fest',
           'description':
-              'Join different sports activities and support your fellow students.',
-          'dateTime': Timestamp.fromDate(now.add(const Duration(days: 5))),
-          'venue': 'University Gymnasium',
+              'Join our exciting campus-wide sports activities.',
+          'venue': 'University Sports Complex',
           'category': 'Sports',
-          'attendeeCount': 86,
+          'attendeeCount': 50,
+          'dateTime': Timestamp.fromDate(
+            now.add(const Duration(days: 10)),
+          ),
         },
         {
-          'title': 'Student Leadership Seminar',
+          'title': 'Leadership Training',
           'description':
-              'Develop leadership, teamwork, and communication skills.',
-          'dateTime': Timestamp.fromDate(now.add(const Duration(days: 8))),
-          'venue': 'Auditorium',
+              'Develop leadership, communication, and teamwork skills.',
+          'venue': 'Conference Room A',
           'category': 'Leadership',
-          'attendeeCount': 42,
+          'attendeeCount': 18,
+          'dateTime': Timestamp.fromDate(
+            now.add(const Duration(days: 12)),
+          ),
         },
         {
-          'title': 'Technology Innovation Expo',
+          'title': 'Cybersecurity Awareness',
           'description':
-              'Discover student innovations, projects, and new technologies.',
-          'dateTime': Timestamp.fromDate(now.add(const Duration(days: 12))),
-          'venue': 'University Activity Center',
-          'category': 'Academic',
-          'attendeeCount': 57,
+              'Learn about online security, privacy, and cyber threats.',
+          'venue': 'Computer Laboratory 2',
+          'category': 'Technology',
+          'attendeeCount': 30,
+          'dateTime': Timestamp.fromDate(
+            now.add(const Duration(days: 14)),
+          ),
         },
         {
           'title': 'Career and Job Fair',
           'description':
-              'Explore career opportunities and connect with industry professionals.',
-          'dateTime': Timestamp.fromDate(now.add(const Duration(days: 15))),
-          'venue': 'Main Campus Hall',
+              'Meet recruiters and discover internship and career opportunities.',
+          'venue': 'University Gymnasium',
           'category': 'Career',
-          'attendeeCount': 73,
+          'attendeeCount': 60,
+          'dateTime': Timestamp.fromDate(
+            now.add(const Duration(days: 16)),
+          ),
         },
         {
-          'title': 'Campus Music Festival',
+          'title': 'Research Presentation',
           'description':
-              'Enjoy performances and music from talented students.',
-          'dateTime': Timestamp.fromDate(now.add(const Duration(days: 18))),
-          'venue': 'Open Grounds',
-          'category': 'Entertainment',
-          'attendeeCount': 120,
+              'Present and explore innovative student research projects.',
+          'venue': 'Research Center',
+          'category': 'Academic',
+          'attendeeCount': 22,
+          'dateTime': Timestamp.fromDate(
+            now.add(const Duration(days: 18)),
+          ),
         },
         {
           'title': 'Community Outreach Program',
           'description':
-              'Participate in community service and outreach activities.',
-          'dateTime': Timestamp.fromDate(now.add(const Duration(days: 21))),
-          'venue': 'Community Extension Center',
+              'Participate in activities that support our local community.',
+          'venue': 'Community Center',
           'category': 'Community',
-          'attendeeCount': 35,
+          'attendeeCount': 40,
+          'dateTime': Timestamp.fromDate(
+            now.add(const Duration(days: 20)),
+          ),
         },
         {
-          'title': 'Cybersecurity Awareness Seminar',
+          'title': 'Web Development Competition',
           'description':
-              'Learn about cybersecurity, online safety, and protecting personal information.',
-          'dateTime': Timestamp.fromDate(now.add(const Duration(days: 24))),
-          'venue': 'Computer Laboratory 2',
-          'category': 'Technology',
-          'attendeeCount': 48,
-        },
-        {
-          'title': 'Photography Workshop',
-          'description':
-              'Learn photography basics, composition, and creative techniques.',
-          'dateTime': Timestamp.fromDate(now.add(const Duration(days: 27))),
-          'venue': 'Media Arts Room',
-          'category': 'Arts',
-          'attendeeCount': 29,
+              'Showcase your web development skills in a friendly competition.',
+          'venue': 'Computer Laboratory 3',
+          'category': 'Competition',
+          'attendeeCount': 16,
+          'dateTime': Timestamp.fromDate(
+            now.add(const Duration(days: 22)),
+          ),
         },
         {
           'title': 'Student Wellness Day',
           'description':
-              'Participate in activities promoting student wellbeing and campus community.',
-          'dateTime': Timestamp.fromDate(now.add(const Duration(days: 30))),
-          'venue': 'Student Wellness Center',
+              'Enjoy activities promoting student wellness and relaxation.',
+          'venue': 'Campus Activity Center',
           'category': 'Wellness',
-          'attendeeCount': 64,
+          'attendeeCount': 45,
+          'dateTime': Timestamp.fromDate(
+            now.add(const Duration(days: 25)),
+          ),
         },
       ];
 
+      // Find events that are not yet in Firestore
       final missingEvents = events.where((event) {
         return !existingTitles.contains(event['title']);
       }).toList();
@@ -124,6 +149,7 @@ class EventSeed {
         return;
       }
 
+      // Add missing events using a batch
       final batch = firestore.batch();
 
       for (final event in missingEvents) {
@@ -133,7 +159,9 @@ class EventSeed {
 
       await batch.commit();
 
-      print('SEEDER: SUCCESS! Added ${missingEvents.length} missing events.');
+      print(
+        'SEEDER: SUCCESS! Added ${missingEvents.length} missing events.',
+      );
     } catch (error, stackTrace) {
       print('SEEDER ERROR: $error');
       print(stackTrace);

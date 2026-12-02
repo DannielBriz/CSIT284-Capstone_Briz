@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 
 import '../models/event.dart';
 import '../services/event_service.dart';
+import '../services/theme_controller.dart';
 import '../widgets/bottom_navigation.dart';
+
 import 'events_screen.dart';
 import 'event_details_screen.dart';
 import 'my_events_screen.dart';
@@ -17,43 +19,31 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  int _selectedIndex = 0;
-
   final EventService _eventService = EventService();
 
-  // =========================================================
-  // RSVP: Register or cancel registration in Firestore
-  // =========================================================
-  Future<void> _toggleRsvp(Event event, bool isRegistered) async {
-    if (isRegistered) {
-      await _eventService.registerForEvent(event.id);
-    } else {
-      await _eventService.cancelRegistration(event.id);
-    }
-  }
+  int _selectedIndex = 0;
 
-  // =========================================================
-  // Open Event Details
-  // =========================================================
-  void _openEvent(Event event, Set<String> registeredEventIds) {
-    Navigator.of(context).push(
+  Future<void> _openEvent(
+    Event event,
+    Set<String> registeredEventIds,
+  ) async {
+    await Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (ctx) => EventDetailsScreen(
+        builder: (context) => EventDetailsScreen(
           event: event,
           isRegistered: registeredEventIds.contains(event.id),
-
-          // Return the Future so EventDetailsScreen can await it.
-          onRsvpChanged: (isRegistered) {
-            return _toggleRsvp(event, isRegistered);
+          onRsvpChanged: (isRegistered) async {
+            if (isRegistered) {
+              await _eventService.registerForEvent(event.id);
+            } else {
+              await _eventService.cancelRegistration(event.id);
+            }
           },
         ),
       ),
     );
   }
 
-  // =========================================================
-  // Cancel RSVP from My Events
-  // =========================================================
   Future<void> _cancelRsvp(Event event) async {
     try {
       await _eventService.cancelRegistration(event.id);
@@ -61,34 +51,24 @@ class _HomeScreenState extends State<HomeScreen> {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Registration cancelled successfully.'),
+        SnackBar(
+          content: Text(
+            'Your RSVP for "${event.title}" has been cancelled.',
+          ),
         ),
       );
-    } catch (e) {
+    } catch (error) {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Unable to cancel registration: $e'),
+          content: Text('Could not cancel RSVP: $error'),
         ),
       );
     }
   }
 
-  // =========================================================
-  // Bottom Navigation
-  // =========================================================
-  void _selectPage(int index) {
-    setState(() {
-      _selectedIndex = index;
-    });
-  }
-
-  // =========================================================
-  // Add Event
-  // =========================================================
-  Future<void> _openAddEventScreen() async {
+  Future<void> _addEvent() async {
     await Navigator.of(context).push(
       MaterialPageRoute(
         builder: (context) => const AddEventScreen(),
@@ -96,9 +76,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // =========================================================
-  // UI
-  // =========================================================
   @override
   Widget build(BuildContext context) {
     return StreamBuilder<List<Event>>(
@@ -107,19 +84,17 @@ class _HomeScreenState extends State<HomeScreen> {
         if (eventSnapshot.hasError) {
           return Scaffold(
             body: Center(
-              child: Padding(
-                padding: const EdgeInsets.all(20),
-                child: Text(
-                  'Unable to load events from Firebase.\n\n'
-                  '${eventSnapshot.error}',
-                  textAlign: TextAlign.center,
-                ),
+              child: Text(
+                'Error loading events:\n${eventSnapshot.error}',
+                textAlign: TextAlign.center,
               ),
             ),
           );
         }
 
-        if (eventSnapshot.connectionState == ConnectionState.waiting) {
+        if (eventSnapshot.connectionState ==
+                ConnectionState.waiting &&
+            !eventSnapshot.hasData) {
           return const Scaffold(
             body: Center(
               child: CircularProgressIndicator(),
@@ -127,7 +102,7 @@ class _HomeScreenState extends State<HomeScreen> {
           );
         }
 
-        final firestoreEvents = eventSnapshot.data ?? [];
+        final events = eventSnapshot.data ?? [];
 
         return StreamBuilder<Set<String>>(
           stream: _eventService.getRegisteredEventIds(),
@@ -135,20 +110,18 @@ class _HomeScreenState extends State<HomeScreen> {
             if (registrationSnapshot.hasError) {
               return Scaffold(
                 body: Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(20),
-                    child: Text(
-                      'Unable to load your registrations.\n\n'
-                      '${registrationSnapshot.error}',
-                      textAlign: TextAlign.center,
-                    ),
+                  child: Text(
+                    'Error loading registrations:\n'
+                    '${registrationSnapshot.error}',
+                    textAlign: TextAlign.center,
                   ),
                 ),
               );
             }
 
             if (registrationSnapshot.connectionState ==
-                ConnectionState.waiting) {
+                    ConnectionState.waiting &&
+                !registrationSnapshot.hasData) {
               return const Scaffold(
                 body: Center(
                   child: CircularProgressIndicator(),
@@ -159,42 +132,74 @@ class _HomeScreenState extends State<HomeScreen> {
             final registeredEventIds =
                 registrationSnapshot.data ?? <String>{};
 
-            final registeredEvents = firestoreEvents
+            final registeredEvents = events
                 .where(
-                  (event) => registeredEventIds.contains(event.id),
+                  (event) =>
+                      registeredEventIds.contains(event.id),
                 )
                 .toList();
 
-            final pages = [
-              EventsScreen(
-                onOpenEvent: (event) {
-                  _openEvent(event, registeredEventIds);
-                },
-              ),
-              MyEventsScreen(
-                registeredEvents: registeredEvents,
-                onOpenEvent: (event) {
-                  _openEvent(event, registeredEventIds);
-                },
-                onCancelRsvp: _cancelRsvp,
-              ),
-            ];
+            final isDark =
+                ThemeController.instance.isDarkMode;
 
             return Scaffold(
+              appBar: AppBar(
+                title: const Text(
+                  'School Event RSVP',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                actions: [
+                  IconButton(
+                    tooltip: isDark
+                        ? 'Switch to Light Mode'
+                        : 'Switch to Dark Mode',
+                    onPressed: () {
+                      ThemeController.instance.toggleTheme();
+                    },
+                    icon: Icon(
+                      isDark
+                          ? Icons.light_mode_rounded
+                          : Icons.dark_mode_rounded,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                ],
+              ),
               body: IndexedStack(
                 index: _selectedIndex,
-                children: pages,
+                children: [
+                  EventsScreen(
+                    onOpenEvent: (event) {
+                      _openEvent(event, registeredEventIds);
+                    },
+                  ),
+                  MyEventsScreen(
+                    registeredEvents: registeredEvents,
+                    onOpenEvent: (event) {
+                      _openEvent(event, registeredEventIds);
+                    },
+                    onCancelRsvp: _cancelRsvp,
+                  ),
+                ],
               ),
               floatingActionButton: _selectedIndex == 0
                   ? FloatingActionButton.extended(
-                      onPressed: _openAddEventScreen,
+                      onPressed: _addEvent,
+                      backgroundColor: const Color(0xFF5B4BDB),
+                      foregroundColor: Colors.white,
                       icon: const Icon(Icons.add),
                       label: const Text('Add Event'),
                     )
                   : null,
               bottomNavigationBar: BottomNavigation(
                 selectedIndex: _selectedIndex,
-                onDestinationSelected: _selectPage,
+                onDestinationSelected: (index) {
+                  setState(() {
+                    _selectedIndex = index;
+                  });
+                },
               ),
             );
           },
