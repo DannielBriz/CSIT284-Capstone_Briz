@@ -31,8 +31,8 @@ The main objectives of the School Event RSVP App are:
 | Information | Details |
 |---|---|
 | Full Name | Danniel Roque T. Briz |
-| Course | Object-Oriented Software Design (OOSD) |
-| Year and Section | [Enter your Year and Section] |
+| Course | CSIT284 – Platform-based Development (mobile) |
+| Year and Section | 3rd Year - GO1 |
 | Project Type | Individual Capstone Project |
 
 ## 4. Features
