@@ -247,16 +247,28 @@ Screenshots of the application can be added to the repository under a `screensho
 
 Recommended screenshots:
 
-| Screenshot | Description |
-|---|---|
-| Home Screen | Main application interface |
-| Events Screen | List of available school events |
-| Event Details | Detailed information about an event |
-| Add Event | Event creation interface |
-| Edit Event | Event editing interface |
-| My Events | List of registered events |
-| RSVP Registration | Event registration interface |
-| Dark Mode | Application's dark theme |
+## Screenshots
+
+### Events Screen
+![Events Screen](capstone_briz/screenshots/events_screen.png)
+
+### Event Details
+![Event Details](capstone_briz/screenshots/event_details.png)
+
+### My Events
+![My Events](capstone_briz/screenshots/my_events.png)
+
+### Add Event
+![Add Event](capstone_briz/screenshots/add_event.png)
+
+### Edit Event
+![Edit Event](capstone_briz/screenshots/edit_event.png)
+
+### Dark Mode
+![Dark Mode](capstone_briz/screenshots/dark_mode.png)
+
+### Successful RSVP
+![Successful RSVP](capstone_briz/screenshots/successful_rsvp.png)
 
 Example repository structure:
 
